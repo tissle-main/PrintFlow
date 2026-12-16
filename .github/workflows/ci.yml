@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore PrintFlow.slnx
+
+      - name: Build
+        run: dotnet build PrintFlow.slnx --configuration Release --no-restore
+
+      # Only the style and analyzers subcommands: whitespace formatting conflicts with CODESTYLE.md (LAY-4).
+      - name: Check code style
+        run: |
+          dotnet format style PrintFlow.slnx --verify-no-changes --no-restore
+          dotnet format analyzers PrintFlow.slnx --verify-no-changes --no-restore
+
+      # Integration tests start PostgreSQL through Testcontainers, using the Docker engine of the runner.
+      - name: Test
+        run: dotnet test --solution PrintFlow.slnx --configuration Release --no-build
+
+  docker:
+    name: Production stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Create .env
+        run: cp .env.example .env
+
+      - name: Build images
+        run: docker compose -f compose.yaml -f compose.prod.yaml build
+
+      - name: Start stack
+        run: docker compose -f compose.yaml -f compose.prod.yaml up -d --wait
+
+      - name: Check health through nginx
+        run: curl --fail --silent --show-error http://localhost/health
+
+      - name: Show logs
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.prod.yaml logs
+
+      - name: Stop stack
+        if: always()
+        run: docker compose -f compose.yaml -f compose.prod.yaml down -v
