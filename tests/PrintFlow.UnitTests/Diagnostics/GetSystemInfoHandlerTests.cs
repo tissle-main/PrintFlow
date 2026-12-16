@@ -23,8 +23,15 @@ public sealed class GetSystemInfoHandlerTests
         SystemInfoResponse result = await handler.Handle(new GetSystemInfoQuery(), TestContext.Current.CancellationToken);
 
         //Assert
-        result.Should().BeEquivalentTo(new SystemInfoResponse(Application: "PrintFlow", Version: "0.1.0", Environment: "Testing", ServerTimeUtc: Now, Database: database));
+        result.Should().BeEquivalentTo(new SystemInfoResponse(
+            Application: "PrintFlow",
+            Version: "0.1.0",
+            Environment: "Testing",
+            ServerTimeUtc: Now,
+            Database: database
+        ));
     }
+
     [Fact]
     public async Task Handle_ReportsUnavailableDatabase()
     {

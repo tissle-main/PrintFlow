@@ -1,0 +1,129 @@
+@page "/admin/users"
+@attribute [Authorize(Roles = "Admin")]
+@inject UsersApiClient UsersApi
+
+<PageTitle>PrintFlow — користувачі</PageTitle>
+
+<h1 class="text-2xl font-semibold">Користувачі</h1>
+<p class="mt-1 text-sm text-slate-500">Нова роль діє після повторного входу користувача.</p>
+
+@if(this.notice is not null)
+{
+    <div class="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">@this.notice</div>
+}
+@if(this.error is not null)
+{
+    <div class="mt-6">
+        <ErrorAlert Error=@this.error />
+    </div>
+}
+
+@if(this.users is not null)
+{
+    <div class="mt-6 overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-slate-500">
+                <tr>
+                    <th class="px-4 py-3 font-medium">Email</th>
+                    <th class="px-4 py-3 font-medium">Роль</th>
+                    <th class="px-4 py-3 font-medium">Створено</th>
+                    <th class="px-4 py-3"></th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+                @foreach(UserInfo user in this.users.Items)
+                {
+                    <UserRoleRow @key=@user.Id User=@user IsSelf=@(user.Id == this.currentUserId) OnSave=@ChangeRoleAsync />
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="mt-4 flex items-center justify-between text-sm text-slate-600">
+        <span>Сторінка @this.users.Page з @this.PageCount · усього @this.users.TotalCount</span>
+        <div class="flex gap-2">
+            <button class="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-50" disabled=@(this.page <= 1) @onclick=@(() => LoadAsync(this.page - 1))>Назад</button>
+            <button class="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-50" disabled=@(this.page >= this.PageCount) @onclick=@(() => LoadAsync(this.page + 1))>Далі</button>
+        </div>
+    </div>
+}
+else if(this.error is null)
+{
+    <p class="mt-6 text-slate-500">Завантаження…</p>
+}
+
+@code
+{
+    [CascadingParameter] public Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if(AuthenticationState is not null)
+        {
+            AuthenticationState state = await AuthenticationState;
+            string? id = state.User.FindFirst(JwtAuthenticationStateProvider.UserIdClaim)?.Value;
+            this.currentUserId = Guid.TryParse(id, CultureInfo.InvariantCulture, out Guid parsed) ? parsed : null;
+        }
+        await LoadAsync(1);
+    }
+}
+
+@code
+{
+    private const int PageSize = 20;
+
+    private PagedResult<UserInfo>? users;
+    private Guid? currentUserId;
+    private ApiRequestException? error;
+    private string? notice;
+    private int page = 1;
+
+    private int PageCount
+    {
+        get
+        {
+            if(this.users is null)
+            {
+                return 1;
+            }
+            return Math.Max(1, (this.users.TotalCount + PageSize - 1) / PageSize);
+        }
+    }
+
+    private async Task LoadAsync(int targetPage)
+    {
+        this.error = null;
+        try
+        {
+            this.users = await UsersApi.ListAsync(targetPage, PageSize);
+            this.page = targetPage;
+        }
+        catch(ApiRequestException ex)
+        {
+            this.error = ex;
+        }
+        catch(HttpRequestException ex)
+        {
+            this.error = ApiResponses.Unavailable(ex);
+        }
+    }
+    private async Task ChangeRoleAsync(UserRoleChange change)
+    {
+        this.error = null;
+        this.notice = null;
+        try
+        {
+            UserInfo updated = await UsersApi.ChangeRoleAsync(change);
+            this.notice = $"{updated.Email}: роль змінено на «{RoleNames.Display(updated.Role)}».";
+            await LoadAsync(this.page);
+        }
+        catch(ApiRequestException ex)
+        {
+            this.error = ex;
+        }
+        catch(HttpRequestException ex)
+        {
+            this.error = ApiResponses.Unavailable(ex);
+        }
+    }
+}

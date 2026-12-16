@@ -76,6 +76,7 @@ Domain  ←  Application  ←  Infrastructure  ←  Api
 
 ## Перевірка змін
 
+- Порядок перевірки описано в розділі «Як перевіряти» [CODESTYLE.md](CODESTYLE.md): окремий прохід по стилю робиться після збірки й тестів, а не замість них.
 - Після змін: `dotnet build PrintFlow.slnx`, `dotnet format style PrintFlow.slnx --verify-no-changes` і `dotnet format analyzers PrintFlow.slnx --verify-no-changes`. Не запускай `dotnet format` без підкоманди чи `dotnet format whitespace`: вони ламають наш стиль пробілів (див. CODESTYLE.md). Попередження збірку не зупиняють, але нові попередження не залишай: виправ або назви їх користувачу.
 - Нова поведінка отримує тести. Бізнес-правила покривай unit-тестами, endpoints і все, що залежить від PostgreSQL (транзакції, обмеження, конкурентність), — інтеграційними. EF Core InMemory не використовуй.
 - Якщо зачеплено Docker, nginx або UI, підніми `docker compose up -d --build` і перевір http://localhost:8080.

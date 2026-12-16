@@ -1,0 +1,17 @@
+<div class="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+    <p class="font-medium">@Error.Message</p>
+    @if(Error.Details.Count > 0)
+    {
+        <ul class="mt-2 list-disc space-y-1 pl-5">
+            @foreach(string detail in Error.Details)
+            {
+                <li>@detail</li>
+            }
+        </ul>
+    }
+</div>
+
+@code
+{
+    [Parameter, EditorRequired] public ApiRequestException Error { get; set; } = null!;
+}

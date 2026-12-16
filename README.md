@@ -44,14 +44,14 @@ docker compose up -d --build
 
 | Адреса | Що |
 |---|---|
-| http://localhost:8080 | UI (сторінка «Статус системи») |
+| http://localhost:8080 | UI: статус системи, вхід, реєстрація, керування користувачами (Admin) |
 | http://localhost:8080/health | health check API + БД |
 | http://localhost:8080/api/system/info | версія, середовище, стан БД |
 | http://localhost:5080/swagger | Swagger UI |
 | http://localhost:5080/scalar | Scalar |
 | localhost:5432 | PostgreSQL (`printflow` / пароль з `.env`) |
 
-Міграції застосовуються під час старту API.
+Міграції застосовуються під час старту API. Тоді ж створюється перший адміністратор із `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` з `.env`, якщо його ще немає.
 
 ### Production
 
@@ -62,11 +62,20 @@ docker compose -f compose.yaml -f compose.prod.yaml up -d --build
 - Назовні опубліковано лише nginx (`WEB_PORT`, за замовчуванням 80); API та БД доступні тільки всередині мережі.
 - Swagger/Scalar вимкнені.
 - Міграції виконує одноразовий контейнер `migrator` (`dotnet PrintFlow.Api.dll --migrate`) до старту API.
-- У `.env` задайте надійний `POSTGRES_PASSWORD`.
+- Міграції й створення першого адміністратора виконує `migrator`.
+- У `.env` задайте надійні `POSTGRES_PASSWORD`, `JWT_SIGNING_KEY` і `SEED_ADMIN_PASSWORD`.
 
 Зупинка: `docker compose down` (дані БД зберігаються в томі `db-data`; `down -v` видаляє їх).
 
 ## Локальна розробка без Docker для API/UI
+
+Ключ підпису JWT і перший адміністратор для `dotnet run` задаються через User Secrets (один раз):
+
+```powershell
+dotnet user-secrets set "Jwt:SigningKey" "printflow-dev-signing-key-change-me-0123456789" --project src/PrintFlow.Api
+dotnet user-secrets set "Seed:AdminEmail" "admin@printflow.local" --project src/PrintFlow.Api
+dotnet user-secrets set "Seed:AdminPassword" "Admin_dev_123" --project src/PrintFlow.Api
+```
 
 ```powershell
 docker compose up -d db
@@ -75,6 +84,13 @@ dotnet run --project src/PrintFlow.Representation # http://localhost:5100
 ```
 
 TailwindCSS збирається автоматично під час `dotnet build` (standalone CLI завантажується в `.tools/` при першій збірці, Node.js не потрібен).
+
+## Автентифікація й ролі
+
+- `POST /api/auth/register` створює користувача з роллю `User`; `POST /api/auth/login` повертає JWT access token (60 хв, без refresh token).
+- Ролі: `User`, `Operator`, `Admin`. Користувачі, паролі й ролі зберігаються через ASP.NET Core Identity (таблиці `users`, `roles`, `user_roles`); у кожного користувача рівно одна роль.
+- Адміністратор змінює ролі через `PATCH /api/admin/users/{id}/role`. Нова роль діє після повторного входу.
+- У Swagger UI / Scalar токен вводиться через **Authorize**.
 
 ## Тести
 

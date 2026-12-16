@@ -1,6 +1,22 @@
-<Router AppAssembly="@typeof(App).Assembly" NotFoundPage="typeof(Pages.NotFound)">
+<Router AppAssembly=@typeof(App).Assembly NotFoundPage=@typeof(Pages.NotFound)>
     <Found Context="routeData">
-        <RouteView RouteData="@routeData" DefaultLayout="@typeof(MainLayout)" />
-        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        <AuthorizeRouteView RouteData=@routeData DefaultLayout=@typeof(MainLayout)>
+            <NotAuthorized>
+                @if(context.User.Identity?.IsAuthenticated == true)
+                {
+                    <h1 class="text-2xl font-semibold">Недостатньо прав</h1>
+                    <p class="mt-2 text-slate-600">Ця сторінка недоступна для вашої ролі.</p>
+                    <a href="" class="mt-4 inline-block text-indigo-600 hover:underline">На головну</a>
+                }
+                else
+                {
+                    <RedirectToLogin />
+                }
+            </NotAuthorized>
+            <Authorizing>
+                <p class="text-slate-500">Перевірка доступу…</p>
+            </Authorizing>
+        </AuthorizeRouteView>
+        <FocusOnNavigate RouteData=@routeData Selector="h1" />
     </Found>
 </Router>

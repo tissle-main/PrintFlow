@@ -6,6 +6,11 @@ namespace PrintFlow.IntegrationTests.Infrastructure;
 
 public sealed class PrintFlowApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    #region Static
+    public const string AdminEmail = "admin@printflow.test";
+    public const string AdminPassword = "Admin_test_123";
+    #endregion
+
     #region Instance
     private readonly PostgreSqlContainer database = new PostgreSqlBuilder("postgres:18").Build();
     #endregion
@@ -16,6 +21,9 @@ public sealed class PrintFlowApiFactory : WebApplicationFactory<Program>, IAsync
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:PrintFlow", this.database.GetConnectionString());
         builder.UseSetting("Database:MigrateOnStartup", "true");
+        builder.UseSetting("Jwt:SigningKey", "integration-tests-signing-key-0123456789abcdef");
+        builder.UseSetting("Seed:AdminEmail", AdminEmail);
+        builder.UseSetting("Seed:AdminPassword", AdminPassword);
     }
     public override async ValueTask DisposeAsync()
     {

@@ -1,0 +1,61 @@
+<tr>
+    <td class="px-4 py-3">
+        @User.Email
+        @if(IsSelf)
+        {
+            <span class="ml-2 text-xs text-slate-400">(це ви)</span>
+        }
+    </td>
+    <td class="px-4 py-3">
+        <select class="rounded-md border border-slate-300 px-2 py-1 text-sm disabled:bg-slate-100" disabled=@(IsSelf || this.saving) @bind=@this.selected>
+            @foreach(UserRole role in Enum.GetValues<UserRole>())
+            {
+                <option value=@role>@RoleNames.Display(role)</option>
+            }
+        </select>
+    </td>
+    <td class="px-4 py-3 text-slate-500">@User.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)</td>
+    <td class="px-4 py-3 text-right">
+        <button class="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50" disabled=@(!this.CanSave) @onclick=@SaveAsync>
+            @(this.saving ? "Збереження…" : "Зберегти")
+        </button>
+    </td>
+</tr>
+
+@code
+{
+    [Parameter, EditorRequired] public UserInfo User { get; set; } = null!;
+
+    [Parameter] public bool IsSelf { get; set; }
+
+    [Parameter] public EventCallback<UserRoleChange> OnSave { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        this.selected = User.Role;
+    }
+}
+
+@code
+{
+    private UserRole selected;
+    private bool saving;
+
+    private bool CanSave
+    {
+        get => !IsSelf && !this.saving && this.selected != User.Role;
+    }
+
+    private async Task SaveAsync()
+    {
+        this.saving = true;
+        try
+        {
+            await OnSave.InvokeAsync(new UserRoleChange(User.Id, this.selected));
+        }
+        finally
+        {
+            this.saving = false;
+        }
+    }
+}

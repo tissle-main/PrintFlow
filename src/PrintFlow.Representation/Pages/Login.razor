@@ -1,0 +1,83 @@
+@page "/login"
+@using System.Diagnostics.CodeAnalysis
+@using System.Net
+@inject AuthApiClient AuthApi
+@inject JwtAuthenticationStateProvider Authentication
+@inject NavigationManager Navigation
+
+<PageTitle>PrintFlow — вхід</PageTitle>
+
+<div class="mx-auto max-w-sm">
+    <h1 class="text-2xl font-semibold">Вхід</h1>
+
+    <EditForm Model=@this.form OnValidSubmit=@SubmitAsync class="mt-6 space-y-4">
+        <DataAnnotationsValidator />
+        <FormField Id="email" Label="Email">
+            <InputText id="email" type="email" autocomplete="username" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" @bind-Value=@this.form.Email />
+            <ValidationMessage For=@(() => this.form.Email) class="mt-1 text-sm text-red-600" />
+        </FormField>
+        <FormField Id="password" Label="Пароль">
+            <InputText id="password" type="password" autocomplete="current-password" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" @bind-Value=@this.form.Password />
+            <ValidationMessage For=@(() => this.form.Password) class="mt-1 text-sm text-red-600" />
+        </FormField>
+
+        @if(this.error is not null)
+        {
+            <ErrorAlert Error=@this.error />
+        }
+
+        <button type="submit" class="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50" disabled=@this.submitting>
+            @(this.submitting ? "Вхід…" : "Увійти")
+        </button>
+    </EditForm>
+
+    <p class="mt-4 text-sm text-slate-600">
+        Немає облікового запису? <a href="register" class="text-indigo-600 hover:underline">Зареєструватися</a>
+    </p>
+</div>
+
+@code
+{
+    [SupplyParameterFromQuery] public string? ReturnUrl { get; set; }
+}
+
+@code
+{
+    private readonly LoginForm form = new();
+    private ApiRequestException? error;
+    private bool submitting;
+
+    private async Task SubmitAsync()
+    {
+        this.submitting = true;
+        this.error = null;
+        try
+        {
+            LoginResult result = await AuthApi.LoginAsync(new Credentials(this.form.Email, this.form.Password));
+            await Authentication.SignInAsync(result.AccessToken);
+            Navigation.NavigateTo(IsLocal(ReturnUrl) ? ReturnUrl : "");
+        }
+        catch(ApiRequestException ex) when(ex.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            this.error = new ApiRequestException("Невірний email або пароль.", ex.StatusCode, []);
+        }
+        catch(ApiRequestException ex)
+        {
+            this.error = ex;
+        }
+        catch(HttpRequestException ex)
+        {
+            this.error = ApiResponses.Unavailable(ex);
+        }
+        finally
+        {
+            this.submitting = false;
+        }
+
+        //Only same-site paths, so a crafted link cannot send the user to another site after sign-in.
+        static bool IsLocal([NotNullWhen(true)] string? returnUrl)
+        {
+            return returnUrl is not null && returnUrl.StartsWith('/') && !returnUrl.StartsWith("//", StringComparison.Ordinal) && !returnUrl.StartsWith("/\\", StringComparison.Ordinal);
+        }
+    }
+}

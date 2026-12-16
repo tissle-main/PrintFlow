@@ -11,6 +11,8 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__PrintFlow: Host=db;Port=5432;Database=${POSTGRES_DB:-printflow};Username=${POSTGRES_USER:-printflow};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+      Seed__AdminEmail: ${SEED_ADMIN_EMAIL:-}
+      Seed__AdminPassword: ${SEED_ADMIN_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy

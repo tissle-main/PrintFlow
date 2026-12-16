@@ -10,6 +10,14 @@
 - Якщо два правила суперечать одне одному, діє вужче (конкретніше). Якщо ситуацію не описано, дотримуйся найближчого правила й питай.
 - Попередження збірку не зупиняють, але код зливаємо без попереджень.
 
+## Як перевіряти
+
+Стосується і людей, і AI-асистентів.
+
+1. Код пишемо одразу за цим документом, а не форматуємо потім.
+2. Коли зміну завершено, вона збирається й проходить тести, робимо окремий прохід по стилю: переглядаємо весь diff за правилами з позначкою **[рев'ю]**, бо аналізатор їх не ловить, і виправляємо порушення.
+3. Якщо прохід змінив щось, крім пробілів і порожніх рядків, ще раз запускаємо збірку, перевірку аналізаторів і тести.
+
 ## Зміст
 
 1. [Файли й формат](#1-файли-й-формат-fmt)
@@ -104,7 +112,7 @@
       Total: order.Total
   );
   ```
-- **LAY-6.** Вираз пишемо в один рядок, навіть довгий: присвоєння, `??`, `?:`, логічні й арифметичні оператори, рядкові константи. Якщо перенесення не уникнути, після такої інструкції ставимо порожній рядок. Аргументи на окремих рядках і блокові лямбди перенесенням не вважаються, їх задають LAY-5, ARG-1 і LAM-1.
+- **LAY-6.** Вираз пишемо в один рядок, навіть довгий: присвоєння, `??`, `?:`, логічні й арифметичні оператори, рядкові константи. Якщо перенесення не уникнути, після такої інструкції ставимо порожній рядок. Аргументи на окремих рядках і блокові лямбди перенесенням не вважаються, їх задають LAY-5, LAY-10, ARG-1 і LAM-1.
 
   ```csharp
   //так
@@ -177,6 +185,34 @@
       : BackgroundService,
       IOrderProcessor
   ```
+- **LAY-10.** Якщо рядок не вміщується на екрані, його можна скоротити, перенісши аргументи одного з викликів у ньому на нові рядки: кожен аргумент — з окремого рядка, з іменем параметра (ARG-1), закривна `)` — за LAY-5. Переносимо аргументи всього виклику, а не їх частину. Сам вираз навколо виклику (оператори, ланцюжок) лишається в рядку за LAY-6 і LAY-7. [рев'ю]
+
+  ```csharp
+  //так
+  UserResponse user = await thisIdentityService.FindByCredentialsAsync(
+      email: command.Email.Trim(),
+      password: command.Password,
+      cancellationToken: cancellationToken
+  ) ?? throw new AuthenticationFailedException("Invalid email or password.");
+
+  //не так
+  UserResponse user = await thisIdentityService.FindByCredentialsAsync(command.Email.Trim(), command.Password,
+      cancellationToken) ?? throw new AuthenticationFailedException("Invalid email or password.");
+  ```
+
+  Виняток: якщо в останнього виклику ланцюжка єдиний аргумент — лямбда з тілом-виразом, її переносимо на новий рядок без імені параметра (ARG-1 тут не діє), а закривна `)` стоїть на окремому рядку за LAY-5.
+
+  ```csharp
+  //так
+  return joined.OrderBy(static x => x.User.CreatedAt).ThenBy(static x => x.User.Id).Select(
+      static x => new UserRow(x.User.Id, x.User.Email, x.RoleId, x.User.CreatedAt)
+  );
+
+  //не так
+  return joined.OrderBy(static x => x.User.CreatedAt).ThenBy(static x => x.User.Id).Select(
+      selector: static x => new UserRow(x.User.Id, x.User.Email, x.RoleId, x.User.CreatedAt)
+  );
+  ```
 
 ## 4. Порожні рядки (BLN)
 
@@ -220,7 +256,33 @@
 
 У типі:
 
-- **BLN-4.** Члени ділимо на групи за видом (ORD-1): константи, поля, властивості, конструктори, методи, extension-методи, оператори. Між членами однієї групи порожніх рядків немає, між групами й між регіонами — один порожній рядок.
+- **BLN-4.** Члени ділимо на групи за видом (ORD-1): константи, поля, властивості, конструктори, методи, extension-методи, оператори. Між членами однієї групи порожніх рядків немає (крім BLN-5), між групами й між регіонами — один порожній рядок.
+
+  ```csharp
+  //так
+  private readonly HttpClient client = factory.CreateClient();
+
+  public Task<Order?> GetAsync(Guid id, CancellationToken cancellationToken)
+  {
+      …
+  }
+  public Task SaveAsync(Order order, CancellationToken cancellationToken)
+  {
+      …
+  }
+
+  //не так
+  public Task<Order?> GetAsync(Guid id, CancellationToken cancellationToken)
+  {
+      …
+  }
+
+  public Task SaveAsync(Order order, CancellationToken cancellationToken)
+  {
+      …
+  }
+  ```
+- **BLN-5.** Якщо елемент (тип чи член типу, зокрема в `@code` Razor) має атрибути, над першим атрибутом ставимо порожній рядок, навіть усередині однієї групи BLN-4. Це стосується й атрибутів у рядку оголошення (`[Parameter] public …`). Винятки, як у BLN-2 та ORD-3: елемент іде одразу після `{` або `#region`. Атрибути параметрів і лямбд правило не зачіпає. [рев'ю]
 
   ```csharp
   //так
@@ -231,6 +293,7 @@
   {
       …
   }
+
   [Fact]
   public async Task GetOrder_ReturnsNotFound_WhenIdIsUnknown()
   {
@@ -243,7 +306,6 @@
   {
       …
   }
-
   [Fact]
   public async Task GetOrder_ReturnsNotFound_WhenIdIsUnknown()
   {
@@ -291,7 +353,7 @@
 
 ## 7. Аргументи (ARG)
 
-- **ARG-1.** Якщо аргументи виклику стоять на нових рядках, кожен пишемо з іменем параметра. Стосується методів, конструкторів і `new(…)`.
+- **ARG-1.** Якщо аргументи виклику стоять на нових рядках, кожен пишемо з іменем параметра. Стосується методів, конструкторів і `new(…)`. Виняток — єдиний аргумент-лямбда за LAY-10.
 
   ```csharp
   //так
@@ -335,6 +397,24 @@
   }
   ```
 - **FLW-2.** Локальні методи пишемо лише тоді, коли вони потрібні: для FLW-1 або коли фрагмент використовується тільки в цьому методі й без окремої назви метод читається гірше. Простий вираз чи одноразовий рядок не виносимо.
+- **FLW-3.** Тернарний оператор `?:` — лише для простого вибору між двома значеннями. Умова проста за FLW-1, а кожна гілка — одне значення, змінна, властивість чи один виклик без вкладених викликів в аргументах. Вкладені тернарні оператори заборонені, зокрема в Razor-розмітці. Складний вибір пишемо через `if`/`else`, `switch`-вираз або виносимо в локальний метод (FLW-1). [рев'ю]
+
+  ```csharp
+  //так
+  string label = order.IsPaid ? "Оплачено" : "Очікує оплати";
+  return user is null ? null : ToResponse(user);
+
+  string status = order.Status switch
+  {
+      OrderStatus.Completed => "Завершено",
+      OrderStatus.Failed => "Помилка",
+      _ => "У роботі",
+  };
+
+  //не так
+  string status = order.Status == OrderStatus.Completed ? "Завершено" : order.Status == OrderStatus.Failed ? "Помилка" : "У роботі";
+  decimal price = order.IsPaid && order.Items.Count > 0 ? order.Items.Sum(static i => i.Price * i.Quantity) : CalculateEstimate(order, GetRate(order.Currency));
+  ```
 
 ## 9. Методи й властивості (MEM)
 
@@ -392,6 +472,18 @@
 
   Простий вираз — одна коротка дія в один рядок, без `await` в аргументах і без ланцюжків. Void-лямбди (як `Action<T>`-конфігуратори `AddX(options => …)`) завжди мають блокове тіло.
 
+  Виняток — лямбди в запитах до БД (`IQueryable`, `Expression<…>`): дерево виразів не допускає блокового тіла, тому тіло завжди вираз, будь-якої складності, а типи параметрів і тип повернення не пишемо (результатом часто є анонімний тип). Лямбда з 2+ параметрами (`Join`, `GroupJoin`, `SelectMany`) іде з нового рядка як іменований аргумент. LAM-2 діє як завжди.
+
+  ```csharp
+  //запит до БД
+  IQueryable<OrderRow> rows = db.Orders.Join(
+      inner: db.Customers,
+      outerKeySelector: static o => o.CustomerId,
+      innerKeySelector: static c => c.Id,
+      resultSelector: static (o, c) => new OrderRow(o.Id, c.Name, o.CreatedAt)
+  );
+  ```
+
   ```csharp
   //1 параметр
   services.AddSingleton(static _ => TimeProvider.System);
@@ -439,6 +531,18 @@
   services.AddHttpClient("orders", (services, client) => { … });          //2 параметри без типів і без імені аргументу
   ```
 - **LAM-2.** Лямбда, яка нічого не захоплює (локальні змінні, параметри, `this`, поля екземпляра), позначається `static`. Константи й статичні члени використовувати можна. Компілятор забороняє захоплення в `static`-лямбді, але пропущений `static` не ловить. [рев'ю]
+- **LAM-3.** LINQ пишемо лише викликами методів (`Where`, `Select`, `OrderBy`…), синтаксис запитів (`from … in … select …`) не використовуємо. `Join`, `GroupJoin` і `SelectMany` у запитах до БД пишемо за винятком для `IQueryable` з LAM-1. [рев'ю]
+
+  ```csharp
+  //так
+  IQueryable<Order> paidOrders = db.Orders.Where(static o => o.IsPaid).OrderBy(static o => o.CreatedAt);
+
+  //не так
+  IQueryable<Order> paidOrders = from o in db.Orders
+                                 where o.IsPaid
+                                 orderby o.CreatedAt
+                                 select o;
+  ```
 
 ## 11. Типи (TYP)
 
@@ -598,6 +702,23 @@
   ```
 - **RZR-2.** Компонент, який повторюється, виносимо в окремий `.razor` з `[Parameter]`.
 - **RZR-3.** Помилки запитів показуємо користувачу, а не ковтаємо.
+- **RZR-4.** Значення параметрів компонентів і атрибутів у розмітці, які є C#-виразом, пишемо через `@` і без лапок: простий вираз (змінна, властивість, ланцюжок через `.`, група методів, `true`, `typeof(…)`) — `Name=@value`, решта (лямбди, оператори, інтерполяція, виклики з кількома аргументами) — `Name=@(…)`. Це стосується й директивних атрибутів: `@bind`, `@bind-Value`, `@onclick`, `@key`. Рядкові літерали (`Title="Замовлення"`, `class="…"`), значення, де `@`-вираз змішано з текстом (`class="size-2 @(…)"`), і `Context="…"`, який задає ім'я змінної, пишемо в лапках. [рев'ю]
+
+  ```razor
+  @* так *@
+  <EditForm Model=@this.form OnValidSubmit=@SubmitAsync class="space-y-4">
+      <InputText id="email" @bind-Value=@this.form.Email />
+      <ValidationMessage For=@(() => this.form.Email) />
+  </EditForm>
+  <OrderRow @key=@order.Id Order=@order IsSelected=@(order.Id == this.selectedId) Title="Замовлення" />
+
+  @* не так *@
+  <EditForm Model="this.form" OnValidSubmit="@SubmitAsync">
+      <InputText @bind-Value="@this.form.Email" />
+      <ValidationMessage For="() => this.form.Email" />
+  </EditForm>
+  <OrderRow Order="order" IsSelected="@(order.Id == this.selectedId)" Title=@("Замовлення") />
+  ```
 
 ## 14. Асинхронність (ASY)
 

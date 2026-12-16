@@ -1,0 +1,79 @@
+@page "/register"
+@using System.Net
+@inject AuthApiClient AuthApi
+@inject JwtAuthenticationStateProvider Authentication
+@inject NavigationManager Navigation
+
+<PageTitle>PrintFlow — реєстрація</PageTitle>
+
+<div class="mx-auto max-w-sm">
+    <h1 class="text-2xl font-semibold">Реєстрація</h1>
+    <p class="mt-1 text-sm text-slate-500">Новий обліковий запис отримує роль «Користувач».</p>
+
+    <EditForm Model=@this.form OnValidSubmit=@SubmitAsync class="mt-6 space-y-4">
+        <DataAnnotationsValidator />
+        <FormField Id="email" Label="Email">
+            <InputText id="email" type="email" autocomplete="username" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" @bind-Value=@this.form.Email />
+            <ValidationMessage For=@(() => this.form.Email) class="mt-1 text-sm text-red-600" />
+        </FormField>
+        <FormField Id="password" Label="Пароль">
+            <InputText id="password" type="password" autocomplete="new-password" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" @bind-Value=@this.form.Password />
+            <ValidationMessage For=@(() => this.form.Password) class="mt-1 text-sm text-red-600" />
+            <p class="mt-1 text-xs text-slate-500">Щонайменше 8 символів: велика й мала літери, цифра та спецсимвол.</p>
+        </FormField>
+        <FormField Id="confirm-password" Label="Повторіть пароль">
+            <InputText id="confirm-password" type="password" autocomplete="new-password" class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none" @bind-Value=@this.form.ConfirmPassword />
+            <ValidationMessage For=@(() => this.form.ConfirmPassword) class="mt-1 text-sm text-red-600" />
+        </FormField>
+
+        @if(this.error is not null)
+        {
+            <ErrorAlert Error=@this.error />
+        }
+
+        <button type="submit" class="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50" disabled=@this.submitting>
+            @(this.submitting ? "Реєстрація…" : "Зареєструватися")
+        </button>
+    </EditForm>
+
+    <p class="mt-4 text-sm text-slate-600">
+        Вже маєте обліковий запис? <a href="login" class="text-indigo-600 hover:underline">Увійти</a>
+    </p>
+</div>
+
+@code
+{
+    private readonly RegisterForm form = new();
+    private ApiRequestException? error;
+    private bool submitting;
+
+    private async Task SubmitAsync()
+    {
+        this.submitting = true;
+        this.error = null;
+        try
+        {
+            Credentials credentials = new(this.form.Email, this.form.Password);
+            await AuthApi.RegisterAsync(credentials);
+            LoginResult result = await AuthApi.LoginAsync(credentials);
+            await Authentication.SignInAsync(result.AccessToken);
+            Navigation.NavigateTo("");
+        }
+        catch(ApiRequestException ex) when(ex.StatusCode == HttpStatusCode.Conflict)
+        {
+            this.error = new ApiRequestException("Користувач із таким email уже існує.", ex.StatusCode, []);
+        }
+        catch(ApiRequestException ex)
+        {
+            this.error = ex;
+        }
+        catch(HttpRequestException ex)
+        {
+            this.error = ApiResponses.Unavailable(ex);
+        }
+        finally
+        {
+            this.submitting = false;
+        }
+    }
+}

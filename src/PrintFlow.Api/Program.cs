@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Reflection;
+using System.Text.Json.Serialization;
 using PrintFlow.Api.Endpoints;
+using PrintFlow.Api.Errors;
 using PrintFlow.Api.Extensions;
 using PrintFlow.Application.Abstractions;
 using PrintFlow.Application.Diagnostics;
@@ -28,9 +30,15 @@ try
         options.ServiceLifetime = ServiceLifetime.Scoped;
         options.Assemblies = [typeof(GetSystemInfoQuery)];
     });
-    builder.Services.AddOpenApi();
+    builder.Services.ConfigureHttpJsonOptions(static options =>
+    {
+        options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+    builder.Services.AddApiDocumentation();
     builder.Services.AddProblemDetails();
+    builder.Services.AddExceptionHandler<ApplicationExceptionHandler>();
     builder.Services.AddInfrastructure(builder.Configuration);
+    builder.Services.AddJwtAuthentication();
     builder.Services.AddDevelopmentCors(builder.Configuration);
 
     Assembly apiAssembly = Assembly.GetExecutingAssembly();
@@ -45,18 +53,22 @@ try
     WebApplication app = builder.Build();
     if(args.Contains("--migrate"))
     {
-        //`dotnet PrintFlow.Api.dll --migrate` applies migrations and exits (used by the production migrator container).
+        //`dotnet PrintFlow.Api.dll --migrate` applies migrations, seeds the administrator and exits (used by the production migrator container).
         await app.Services.MigrateDatabaseAsync();
+        await app.Services.SeedAdministratorAsync();
         return 0;
     }
     if(app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     {
         await app.Services.MigrateDatabaseAsync();
+        await app.Services.SeedAdministratorAsync();
     }
     app.UseExceptionHandler();
     app.UseStatusCodePages();
     app.UseSerilogRequestLogging();
     app.UseCors();
+    app.UseAuthentication();
+    app.UseAuthorization();
 
     if(app.Configuration.GetValue<bool>("OpenApi:Enabled"))
     {
@@ -64,6 +76,8 @@ try
     }
     app.MapHealthEndpoints();
     app.MapSystemEndpoints();
+    app.MapAuthEndpoints();
+    app.MapAdminUserEndpoints();
 
     await app.RunAsync();
     return 0;
