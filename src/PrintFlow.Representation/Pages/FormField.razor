@@ -1,0 +1,13 @@
+<div>
+    <label for=@Id class="block text-sm font-medium text-slate-700">@Label</label>
+    @ChildContent
+</div>
+
+@code
+{
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -21,6 +21,7 @@ public sealed class SystemEndpointsTests(PrintFlowApiFactory factory)
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         body.Should().Be("Healthy");
     }
+
     [Fact]
     public async Task LivenessResponds()
     {
@@ -30,6 +31,7 @@ public sealed class SystemEndpointsTests(PrintFlowApiFactory factory)
         //Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
+
     [Fact]
     public async Task SystemInfoReportsConnectedDatabase()
     {
@@ -47,11 +49,15 @@ public sealed class SystemEndpointsTests(PrintFlowApiFactory factory)
         info.Database.ServerVersion.Should().StartWith("18");
         info.Database.PendingMigrations.Should().Be(0);
     }
+
     [Fact]
     public async Task ApiDocumentationIsDisabled_OutsideDevelopment()
     {
         //Act
-        HttpResponseMessage response = await this.client.GetAsync(new Uri("/openapi/v1.json", UriKind.Relative), TestContext.Current.CancellationToken);
+        HttpResponseMessage response = await this.client.GetAsync(
+            requestUri: new Uri("/openapi/v1.json", UriKind.Relative),
+            cancellationToken: TestContext.Current.CancellationToken
+        );
 
         //Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);

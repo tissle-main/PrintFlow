@@ -83,3 +83,7 @@ dotnet_naming_symbols.non_public_fields.applicable_accessibilities = private, pr
 dotnet_naming_style.camel_case.capitalization = camel_case
 # ConfigureAwait is not needed in ASP.NET Core
 dotnet_diagnostic.CA2007.severity = none
+
+# EF Core migrations are generated code.
+[**/Persistence/Migrations/*.cs]
+generated_code = true
