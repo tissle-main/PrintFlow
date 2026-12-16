@@ -1,0 +1,12 @@
+@import "tailwindcss" source(none);
+
+/* Explicit sources: Tailwind scans only these files for class names. */
+@source "../Pages";
+@source "../Layout";
+@source "../App.razor";
+@source "../wwwroot/index.html";
+
+/* Blazor error banner: hidden until the framework shows it on an unhandled exception. */
+#blazor-error-ui {
+  display: none;
+}

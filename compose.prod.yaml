@@ -1,0 +1,28 @@
+# Production overrides:
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+# Only nginx is published. Migrations run once in the `migrator` container before the API starts.
+
+services:
+  migrator:
+    # Same image as `api` (built by it); runs `--migrate` and exits.
+    image: printflow-api:${PRINTFLOW_TAG:-latest}
+    pull_policy: never
+    command: ["--migrate"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__PrintFlow: Host=db;Port=5432;Database=${POSTGRES_DB:-printflow};Username=${POSTGRES_USER:-printflow};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+
+  web:
+    ports:
+      - "${WEB_PORT:-80}:8080"

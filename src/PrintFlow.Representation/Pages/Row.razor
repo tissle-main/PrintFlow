@@ -1,0 +1,10 @@
+<div class="flex justify-between px-4 py-3">
+    <dt class="text-slate-500">@Label</dt>
+    <dd class="font-medium">@Value</dd>
+</div>
+
+@code
+{
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter] public string? Value { get; set; }
+}

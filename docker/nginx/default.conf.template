@@ -1,0 +1,39 @@
+# Rendered by the nginx image entrypoint with envsubst; only ${API_UPSTREAM} is substituted.
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # 3D model uploads will go through this proxy.
+    client_max_body_size 100m;
+
+    # Blazor publish output already contains .gz files next to the originals.
+    gzip_static on;
+    gzip on;
+    gzip_types text/css application/javascript application/json application/wasm application/octet-stream;
+
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    # API, health checks and API docs go to the backend, so UI and API share one origin (no CORS).
+    location ~ ^/(api|health|openapi|swagger|scalar)(/|$) {
+        proxy_pass http://${API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
+    }
+
+    # index.html is always revalidated: it references fingerprinted framework files.
+    location = /index.html {
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    # SPA fallback: client-side routes are served by index.html.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

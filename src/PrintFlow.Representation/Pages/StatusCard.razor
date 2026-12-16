@@ -1,0 +1,14 @@
+<div class="rounded-lg border border-slate-200 bg-white p-4">
+    <div class="flex items-center gap-2">
+        <span class="size-2.5 rounded-full @(Ok ? "bg-emerald-500" : "bg-red-500")"></span>
+        <span class="font-medium">@Title</span>
+    </div>
+    <p class="mt-1 text-sm text-slate-500">@Detail</p>
+</div>
+
+@code
+{
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public bool Ok { get; set; }
+    [Parameter] public string? Detail { get; set; }
+}

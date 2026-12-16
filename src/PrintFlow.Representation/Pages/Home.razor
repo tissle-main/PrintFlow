@@ -1,0 +1,72 @@
+@page "/"
+@inject SystemApiClient Api
+
+<PageTitle>PrintFlow — статус системи</PageTitle>
+
+<div class="flex items-center justify-between">
+    <h1 class="text-2xl font-semibold">Статус системи</h1>
+    <button class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
+            disabled="@this.loading" @onclick="LoadAsync">
+        @(this.loading ? "Перевірка…" : "Оновити")
+    </button>
+</div>
+
+@if(this.error is not null)
+{
+    <div class="mt-6 rounded-lg border border-red-200 bg-red-50 p-4 text-red-800">
+        <p class="font-medium">API недоступне</p>
+        <p class="mt-1 text-sm">@this.error</p>
+    </div>
+}
+else if(this.info is not null)
+{
+    <div class="mt-6 grid gap-4 sm:grid-cols-3">
+        <StatusCard Title="Frontend" Ok="true" Detail="Blazor WebAssembly" />
+        <StatusCard Title="API" Ok="true" Detail="@($"{this.info.Environment} · v{this.info.Version.Split('+')[0]}")" />
+        <StatusCard Title="База даних" Ok="this.info.Database.CanConnect"
+                    Detail="@(this.info.Database.CanConnect ? $"PostgreSQL {this.info.Database.ServerVersion}" : "немає з'єднання")" />
+    </div>
+
+    <dl class="mt-6 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-sm">
+        <Row Label="Health check" Value="@this.health" />
+        <Row Label="Час сервера (UTC)" Value="@this.info.ServerTimeUtc.ToString("u", CultureInfo.InvariantCulture)" />
+        <Row Label="Застосовані міграції" Value="@this.info.Database.AppliedMigrations.ToString(CultureInfo.InvariantCulture)" />
+        <Row Label="Очікують міграції" Value="@this.info.Database.PendingMigrations.ToString(CultureInfo.InvariantCulture)" />
+    </dl>
+}
+
+@code
+{
+    protected override Task OnInitializedAsync()
+    {
+        return LoadAsync();
+    }
+}
+
+@code
+{
+    private SystemInfo? info;
+    private string? health;
+    private string? error;
+    private bool loading;
+
+    private async Task LoadAsync()
+    {
+        this.loading = true;
+        this.error = null;
+        try
+        {
+            this.info = await Api.GetInfoAsync();
+            this.health = await Api.GetHealthAsync();
+        }
+        catch(HttpRequestException ex)
+        {
+            this.info = null;
+            this.error = ex.Message;
+        }
+        finally
+        {
+            this.loading = false;
+        }
+    }
+}

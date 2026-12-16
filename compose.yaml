@@ -1,0 +1,56 @@
+# Base stack shared by development and production.
+#   Development: docker compose up --build              (also loads compose.override.yaml)
+#   Production:  docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+# Secrets come from .env (copy .env.example).
+
+name: printflow
+
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-printflow}
+      POSTGRES_USER: ${POSTGRES_USER:-printflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: src/PrintFlow.Api/Dockerfile
+    image: printflow-api:${PRINTFLOW_TAG:-latest}
+    environment:
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      ConnectionStrings__PrintFlow: Host=db;Port=5432;Database=${POSTGRES_DB:-printflow};Username=${POSTGRES_USER:-printflow};Password=${POSTGRES_PASSWORD};GSS Encryption Mode=Disable
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: src/PrintFlow.Representation/Dockerfile
+    image: printflow-web:${PRINTFLOW_TAG:-latest}
+    environment:
+      API_UPSTREAM: api:8080
+    depends_on:
+      - api
+    healthcheck:
+      # Goes through nginx to the API and the database: checks the whole chain.
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  db-data:
