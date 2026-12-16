@@ -58,7 +58,9 @@ jobs:
         run: docker compose -f compose.yaml -f compose.prod.yaml up -d --wait
 
       - name: Check health through nginx
-        run: curl --fail --silent --show-error http://localhost/health
+        run: |
+          address=$(docker compose -f compose.yaml -f compose.prod.yaml port web 8080)
+          curl --fail --silent --show-error "http://localhost:${address##*:}/health"
 
       - name: Show logs
         if: failure()
