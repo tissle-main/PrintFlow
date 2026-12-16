@@ -1,0 +1,26 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PrintFlow.Domain/PrintFlow.Domain.csproj" />
+    <Project Path="src/PrintFlow.Application/PrintFlow.Application.csproj" />
+    <Project Path="src/PrintFlow.Infrastructure/PrintFlow.Infrastructure.csproj" />
+    <Project Path="src/PrintFlow.Api/PrintFlow.Api.csproj" />
+    <Project Path="src/PrintFlow.Representation/PrintFlow.Representation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PrintFlow.UnitTests/PrintFlow.UnitTests.csproj" />
+    <Project Path="tests/PrintFlow.IntegrationTests/PrintFlow.IntegrationTests.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+    <File Path="CLAUDE.md" />
+    <File Path="CODESTYLE.md" />
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="compose.yaml" />
+    <File Path="compose.override.yaml" />
+    <File Path="compose.prod.yaml" />
+    <File Path=".env.example" />
+  </Folder>
+</Solution>

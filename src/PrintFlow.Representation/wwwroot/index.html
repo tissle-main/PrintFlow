@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="uk">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PrintFlow</title>
+    <base href="/" />
+    <link rel="preload" id="webassembly" />
+    <link rel="stylesheet" href="css/app.css" />
+    <script type="importmap"></script>
+</head>
+
+<body class="bg-slate-50 text-slate-900 antialiased">
+    <div id="app">
+        <div class="flex h-screen items-center justify-center text-slate-500">Завантаження…</div>
+    </div>
+
+    <div id="blazor-error-ui" class="fixed inset-x-0 bottom-0 z-50 bg-red-600 px-4 py-3 text-white">
+        Сталася неочікувана помилка.
+        <a href="." class="reload underline">Перезавантажити</a>
+        <span class="dismiss float-right cursor-pointer">✕</span>
+    </div>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+</body>
+
+</html>

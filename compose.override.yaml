@@ -1,0 +1,17 @@
+# Development overrides, loaded automatically by `docker compose up`.
+
+services:
+  db:
+    ports:
+      - "${DB_PORT:-5432}:5432"
+
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      Database__MigrateOnStartup: "true"
+    ports:
+      - "${API_PORT:-5080}:8080"
+
+  web:
+    ports:
+      - "${WEB_PORT:-8080}:8080"
