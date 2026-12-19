@@ -1,0 +1,5 @@
+id: US-09.2
+title: "Створення й перегляд замовлень"
+covers: [US-09/AC-1, US-09/AC-2, US-09/AC-4, US-09/AC-5]
+after: [US-09.1, US-08.1, US-06.1]
+decisions: [DEC-02, DEC-08]

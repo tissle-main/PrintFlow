@@ -1,0 +1,8 @@
+id: T-04
+title: "CI: збірка й тести на PostgreSQL"
+dod: [DOD-2]
+after: [T-02]
+steps:
+  - "Запускати збірку й усі тести на кожен PR"
+  - "Інтеграційні тести — на справжньому PostgreSQL через Testcontainers"
+done_when: "CI зелений на PR; інтеграційний тест-заглушка працює з PostgreSQL у контейнері."

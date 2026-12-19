@@ -1,0 +1,5 @@
+id: US-20.1
+title: "Фоновий контроль черги"
+covers: [US-20/AC-1, US-20/AC-2, US-20/AC-3]
+after: [US-13.1, US-21.1]
+decisions: [DEC-12]

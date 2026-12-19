@@ -1,0 +1,5 @@
+id: US-10.1
+title: "Скасування замовлення"
+covers: [US-10/AC-1, US-10/AC-2]
+after: [US-12.1]
+decisions: [DEC-06]

@@ -1,0 +1,5 @@
+id: US-18.1
+title: "Статистика виробництва"
+covers: [US-18/AC-1]
+after: [US-15.1]
+decisions: [DEC-10]

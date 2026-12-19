@@ -1,0 +1,5 @@
+id: T-03
+title: "Docker і docker-compose"
+requirements: [CON-002]
+after: [T-01]
+done_when: "docker compose up піднімає API і PostgreSQL, міграції застосовуються, Swagger відкривається."

@@ -1,0 +1,5 @@
+id: US-22.1
+title: "Залишки для оператора"
+covers: [US-22/AC-1]
+after: [US-07.1]
+decisions: [DEC-11]

@@ -1,0 +1,49 @@
+name: Throughline
+
+# Перевірка документа наміру (.throughline/), аналіз впливу змін у PR і стан робіт з історії git.
+# Утиліту throughline збирають із репозиторію tissle-main/Throughline, поки її не опубліковано як dotnet tool.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  throughline:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash # -eo pipefail: помилка check не губиться за tee
+    env:
+      DOC: .throughline
+      TOOL: dotnet _throughline/src/Throughline.Cli/bin/Release/net10.0/Throughline.Cli.dll
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: tissle-main/Throughline
+          path: _throughline
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Збірка throughline
+        run: dotnet build _throughline/src/Throughline.Cli -c Release
+      - name: Перевірка документа
+        run: $TOOL check "$DOC" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Аналіз впливу
+        if: github.event_name == 'pull_request'
+        run: |
+          git worktree add ../base "origin/${{ github.base_ref }}"
+          if [ -d "../base/$DOC" ]; then
+            $TOOL impact "../base/$DOC" "$DOC" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "У базовій гілці документа ще немає: аналіз впливу пропущено." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Стан робіт
+        run: $TOOL state "$DOC" throughline.state.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: throughline-state
+          path: throughline.state.json
