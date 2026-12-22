@@ -11,6 +11,9 @@ on:
 jobs:
   throughline:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # коментар Throughline у PR
     defaults:
       run:
         shell: bash # -eo pipefail: помилка check не губиться за tee
@@ -32,6 +35,8 @@ jobs:
         run: dotnet build _throughline/src/Throughline.Cli -c Release
       - name: Перевірка документа
         run: $TOOL check "$DOC" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: CODEOWNERS відповідає документу
+        run: $TOOL codeowners "$DOC" --check
       - name: Аналіз впливу
         if: github.event_name == 'pull_request'
         run: |
@@ -40,6 +45,25 @@ jobs:
             $TOOL impact "../base/$DOC" "$DOC" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "У базовій гілці документа ще немає: аналіз впливу пропущено." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Коментар у PR
+        if: github.event_name == 'pull_request'
+        continue-on-error: true # у PR із форка токен лише читає: коментар не публікується
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          $TOOL pr "../base/$DOC" "$DOC" --branch "$HEAD_REF" --commits "origin/$BASE_REF..$HEAD_SHA" > throughline-pr.md
+          # Той самий коментар на кожен пуш: його перший рядок — <!-- throughline -->.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.body | startswith("<!-- throughline -->")) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@throughline-pr.md > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@throughline-pr.md > /dev/null
           fi
       - name: Стан робіт
         run: $TOOL state "$DOC" throughline.state.json >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,4 @@
+# >>> throughline — згенеровано з документа .throughline командою throughline codeowners; не правте вручну.
+/.throughline/ @tissle-main
+/.throughline/tasks/
+# <<< throughline
